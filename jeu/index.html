@@ -21,6 +21,9 @@ p{margin:6px 0;max-width:340px;line-height:1.45;font-size:15px;color:#e9dcc0}
 button{margin-top:18px;font-size:20px;font-weight:800;padding:14px 34px;border:0;border-radius:12px;background:linear-gradient(#f1c75b,#c8902a);color:#2a1a05;box-shadow:0 4px 0 #7a5212;cursor:pointer;font-family:inherit}
 .back{display:none;margin-top:16px;color:#e9dcc0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
 .intracker .back{display:inline-block}
+.sign{margin:14px 0 0;color:#8C8068;font-size:14px;font-style:italic}
+.sign a{font-family:"Cinzel","Trajan Pro",Georgia,serif;font-style:normal;font-weight:700;letter-spacing:.14em;color:#E3C274;text-decoration:none}
+.sign a:hover{color:#FFF1C9}
 .ov{overflow-y:auto;justify-content:flex-start;touch-action:pan-y}.ov::before,.ov::after{content:'';flex:1 0 0}
 #who{margin-top:10px;font-size:15px;color:#e9dcc0}#who a{color:#f1c75b;margin-left:8px;text-underline-offset:3px}
 #lb{margin-top:16px;width:min(92vw,380px)}#lb table{width:100%;border-collapse:collapse;font-size:14px;color:#f3e6c4}
@@ -53,6 +56,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #7a5212}
   <button id="bStart" disabled>Loading…</button>
   <div id="lb"></div>
   <a class="back" href="../">← Back to the clan hall</a>
+  <p class="sign">Forged by <a href="https://3deckal.com" target="_blank" rel="noopener noreferrer">3DECKAL</a></p>
 </div>
 <div class="ov hide" id="ovEnd">
   <h1 id="eTitle"></h1>
@@ -60,6 +64,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #7a5212}
   <p id="eRang"></p>
   <button id="bNext"></button>
   <a class="back" href="../">← Back to the clan hall</a>
+  <p class="sign">Forged by <a href="https://3deckal.com" target="_blank" rel="noopener noreferrer">3DECKAL</a></p>
 </div>
 <div class="ov hide" id="ovWho">
   <h1>Who are you?</h1>
@@ -68,6 +73,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #7a5212}
   <select id="ws" size="8"></select>
   <button id="wOk" disabled>That’s me</button>
   <a id="wLater" href="#">Later</a>
+  <p class="sign">Forged by <a href="https://3deckal.com" target="_blank" rel="noopener noreferrer">3DECKAL</a></p>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js"}}</script>
 <script type="module">
