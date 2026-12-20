@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Troop calculator</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="llf_favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="llf_icon_192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="llf_apple_touch_180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=EB+Garamond:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#15110C; --panel:#201912; --panel-2:#2A2016; --field:#15110C; --ink:#F1E7D0; --muted:#BDAE8F; --dim:#8C8068;
+  --line:#5A4529; --line-soft:#3A2C1B; --gold:#D9B45A; --gold-hi:#E3C274; --gold-ink:#1A140C; --glow:rgba(217,180,90,.12);
+  --troupe:#9DB4CC; --merc:#C88449; --monstre:#86C46F;
+  --good:#86C46F; --warn:#E6A94C; --bad:#E0705F; --bad-soft:rgba(224,112,95,.14);
+  --f-display:"Cinzel", "Trajan Pro", Georgia, serif;
+  --f-body:"EB Garamond", Garamond, Georgia, serif;
+  --dragon-op:.5;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);background-image:radial-gradient(ellipse at 20% 0%, var(--glow), transparent 55%);background-attachment:fixed;color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.45;min-height:100vh}
+.wrap{max-width:1280px;margin:0 auto;padding-block:26px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:18px 20px;border-bottom:1px solid var(--line);padding-bottom:20px}
+.crest{width:92px;height:88px;object-fit:cover;border-radius:20px;border:2px solid var(--gold);box-shadow:0 6px 22px rgba(217,180,90,.30);flex:none}
+.head-txt{display:flex;flex-direction:column;gap:4px;flex:1 1 200px;min-width:0}
+.eyebrow{font-family:var(--f-display);font-size:13px;letter-spacing:.24em;color:var(--muted)}
+h1{font-family:var(--f-display);font-weight:800;font-size:2.2rem;letter-spacing:.05em;margin:0;color:var(--gold-hi);text-wrap:balance;line-height:1.1}
+.sub{color:var(--muted);margin:2px 0 0;max-width:68ch;font-style:italic}
+.sub strong{color:var(--ink);font-style:normal}
+h2{font-family:var(--f-display);font-weight:700;font-size:1rem;letter-spacing:.12em;text-transform:uppercase;margin:0;color:var(--gold-hi);display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.lbl{font-family:var(--f-display);font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600}
+.num{font-variant-numeric:tabular-nums lining-nums}
+
+.seg{display:inline-flex;border:1px solid var(--gold);border-radius:6px;overflow:hidden;background:linear-gradient(#3A2C17,#2A2010)}
+.seg button{border:0;background:transparent;color:var(--ink);font:700 .9rem var(--f-display);letter-spacing:.06em;padding:0 18px;line-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--gold);color:var(--gold-ink)}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,.icon:focus-visible,summary:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field.full{grid-column:1/-1}
+input[type=text],input[type=number],select{width:100%;font:500 1.02rem var(--f-body);font-variant-numeric:tabular-nums lining-nums;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+input::placeholder{color:var(--dim);font-style:italic}
+input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px}
+.hint{color:var(--muted);font-size:.92rem;margin:0}
+.btn{font:700 .85rem var(--f-display);letter-spacing:.06em;border-radius:6px;padding:0 16px;line-height:42px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn:hover{border-color:var(--gold)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.btn.primary:hover{background:var(--gold-hi)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:linear-gradient(var(--panel-2),var(--panel));border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .v{font-family:var(--f-display);font-size:1.6rem;font-weight:800;color:var(--gold-hi);font-variant-numeric:tabular-nums lining-nums;line-height:1.2}
+.tile .s{font-size:.88rem;color:var(--muted);font-style:italic}
+
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar{display:grid;grid-template-columns:128px minmax(0,1fr) auto;gap:10px;align-items:center}
+.track{height:10px;border-radius:5px;background:var(--field);border:1px solid var(--line-soft);overflow:hidden}
+.fill{height:100%;background:linear-gradient(90deg,#B98F3A,var(--gold-hi))}
+.fill.over{background:var(--bad)}
+.bar .num{font-size:.95rem}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:.98rem}
+th,td{padding:7px 12px;text-align:left;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+th{font-family:var(--f-display);font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700;background:var(--panel-2);position:sticky;top:0}
+td.r,th.r{text-align:right}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:rgba(217,180,90,.05)}
+tr.dead td{background:var(--bad-soft)}
+tr.off td{opacity:.45}
+.cat{display:inline-block;width:9px;height:9px;transform:rotate(45deg);margin-right:9px;vertical-align:middle}
+.cat.troupe{background:var(--troupe)} .cat.merc{background:var(--merc)} .cat.monstre{background:var(--monstre)}
+.chip{display:inline-block;font:600 .82rem var(--f-body);padding:1px 10px;border-radius:99px;border:1px solid var(--line)}
+.chip.dead{background:var(--bad);border-color:var(--bad);color:var(--gold-ink)}
+.chip.hurt{border-color:var(--warn);color:var(--warn)}
+.chip.safe{border-color:var(--good);color:var(--good)}
+.big{font-family:var(--f-display);font-weight:800;color:var(--gold-hi)}
+.icon{border:1px solid var(--line);background:var(--field);color:var(--gold-hi);border-radius:5px;width:28px;height:28px;cursor:pointer;font-size:.8rem;line-height:1}
+.icon:hover{border-color:var(--gold)}
+td input[type=text],td input[type=number],td select{padding:3px 7px;font-size:.95rem;min-width:70px}
+td input.name{min-width:180px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.notes p{margin:0;color:var(--muted);font-size:.95rem;max-width:65ch}
+.notes strong{color:var(--ink)}
+details.panel{background:var(--panel-2)}
+summary{list-style-position:outside}
+.cata{display:flex;flex-direction:column;gap:10px}
+.cata-grp{border:1px solid var(--line-soft);border-radius:8px;padding:8px 12px;display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--panel)}
+.cata-grp legend{font:700 .8rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--gold-hi);padding:0 6px}
+.cata-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:4px 14px}
+.cata-item{display:flex;gap:8px;align-items:baseline;font-size:.95rem;cursor:pointer;min-width:0}
+.cata-item input{flex:none;transform:translateY(2px)}
+.cata-item .meta{color:var(--dim);font-size:.85rem;font-variant-numeric:tabular-nums lining-nums}
+.cata-item.have{opacity:.5;cursor:default}
+.cata-all{font-size:.9rem;color:var(--gold-hi);display:flex;gap:7px;align-items:center;cursor:pointer;width:max-content;max-width:100%}
+.cata-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;bottom:0;background:var(--panel-2);padding-block:8px;border-top:1px solid var(--line)}
+.types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.types label{display:flex;gap:8px;align-items:center;font-size:1rem;cursor:pointer}
+.types .merc-note{grid-column:1/-1;margin:-2px 0 2px 26px;font-size:.85rem;font-style:italic;opacity:.8}
+.toast{font-size:.92rem;color:var(--good);min-height:1.2em;font-style:italic}
+@media (max-width:480px){h1{font-size:1.7rem}.crest{width:68px;height:65px;border-radius:15px}.bar{grid-template-columns:124px minmax(0,1fr)}.bar .num{grid-column:1/-1;justify-self:end}}
+.sign{border-top:1px solid var(--line);padding-top:14px;text-align:center;color:var(--dim);font-size:.92rem;font-style:italic}
+.sign a{font-family:var(--f-display);font-style:normal;font-weight:700;letter-spacing:.14em;color:var(--gold-hi);text-decoration:none}
+.sign a:hover{color:#FFF1C9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* LLF : fond, logo et menu de la page du clan */
+.fond{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;background:url(llf_fond.webp) 15% 20%/cover no-repeat}
+.fond-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:15% 20%;display:block}
+@media (prefers-reduced-motion:reduce){.fond-v{display:none}}
+@media (max-width:640px){.fond{opacity:.35;background-position:12% 15%}.fond-v{object-position:12% 15%}header{align-items:flex-start}}
+.lien-logo{flex:none;line-height:0}.logo{width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 6px 16px rgba(217,180,90,.30))}
+.eyebrow,.sub,h1{text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#nav-tracker{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#nav-tracker .bt{font-family:Cinzel,serif;font-weight:700;font-size:14px;text-decoration:none;color:#F1E7D0;border:1px solid #5A4529;border-radius:6px;padding:0 16px;line-height:44px;display:inline-flex;align-items:center;gap:8px;background:transparent}
+#nav-tracker .bt:hover{color:#FFF1C9}
+#nav-tracker .bt.actif{color:#1A140C;background:#D9B45A;border-color:#D9B45A}
+#nav-tracker .bt.or{border-color:#D9B45A;background:linear-gradient(#3A2C17,#2A2010)}
+#nav-tracker .bt.moi-o{border-color:#D9B45A;color:#E3C274}
+@media (max-width:700px){.logo{width:64px;height:64px}.wrap{padding-block:16px 28px}}
+</style>
+</head>
+<body>
+<div class="fond" aria-hidden="true"><video class="fond-v" autoplay muted loop playsinline preload="auto" poster="llf_fond.webp" tabindex="-1"><source src="llf_fond.webm" type="video/webm"><source src="llf_fond.mp4" type="video/mp4"></video></div>
+<div class="wrap">
+  <header>
+    <a class="lien-logo" href="https://tinyurl.com/LLFSK7" target="_blank" rel="noopener noreferrer"><img class="logo" src="llf_logo.webp" alt="LLF Magic Dragons crest" width="92" height="92"></a>
+    <div class="head-txt">
+      <span class="eyebrow">[LLF] · ARMORY</span>
+      <h1>Troop calculator</h1>
+      <p class="sub">The size of each stack, so that the enemy hits your low tiers first and your best troops last.</p>
+      <p class="sub"><strong>Enter your limits, pick your levels and your troop types: the plan works itself out.</strong> It uses your limits as closely as possible. Your settings stay in your browser: nobody else sees them.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Mode" hidden>
+      <button id="m-def" type="button" data-mode="defense">Defense</button>
+      <button id="m-att" type="button" data-mode="attaque">Attack</button>
+    </div>
+    <nav id="nav-tracker" aria-label="Navigation"><a class="bt" href="./#clan">Clan</a><a class="bt" href="./#events">Events</a><a class="bt" href="./#levels">Levels</a><a class="bt moi-o" id="nav-moi" href="./#levels">That’s me</a><a class="bt" href="./#scoring">Scoring</a><a class="bt" href="./#dungeons">Dungeons</a><a class="bt actif" href="troops.html" aria-current="page">Troops</a><a class="bt or" href="https://tinyurl.com/LLFSK7" target="_blank" rel="noopener noreferrer">Official clan tracker</a></nav>
+  </header>
+
+  <div class="grid">
+    <div class="side">
+      <section class="panel">
+        <h2>Army limits</h2>
+        <div class="fields">
+          <label class="field full"><span class="lbl">Leadership (troops)</span><input id="lim-cmd" type="text" inputmode="numeric"></label>
+          <label class="field"><span class="lbl">Authority (mercenaries)</span><input id="lim-aut" type="text" inputmode="numeric"></label>
+          <label class="field"><span class="lbl">Dominance (monsters)</span><input id="lim-dom" type="text" inputmode="numeric"></label>
+        </div>
+        <p class="hint">Leave a limit empty if you do not want it checked. Enter your real limits (troop selection screen): the plan adjusts itself.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Troop levels</h2>
+        <div class="fields">
+          <label class="field"><span class="lbl">From level</span><select id="lv-min"></select></label>
+          <label class="field"><span class="lbl">Up to level</span><select id="lv-max"></select></label>
+        </div>
+        <p class="hint">Only units whose tier is in this range enter the plan (the number in the tier: G9 = 9, S7 = 7, M8 = 8, T9 = 9). It also applies to mercenaries and monsters. A unit with no number in its tier is always included.</p>
+        <p class="hint" id="lv-note" aria-live="polite"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Troop types</h2>
+        <div class="types" id="types"></div>
+        <p class="hint">Untick a type to remove it from the plan, for example siege engines and scouts during a tournament where they do not count.</p>
+      </section>
+
+      <section class="panel" hidden>
+        <h2>Stacking</h2>
+        <div class="fields">
+          <label class="field"><span class="lbl">Base stack</span><input id="base" type="text" inputmode="numeric"></label>
+          <label class="field"><span class="lbl">Gap between stacks (%)</span><input id="step" type="text" inputmode="decimal"></label>
+        </div>
+        <p class="hint">The base stack is the first active unit of the register, the one you protect the most. Each following stack aims for about this much more total health than the one before.</p>
+        <label class="row" style="gap:7px;cursor:pointer"><input type="checkbox" id="fill"> Fill the remaining leadership</label>
+        <div class="row">
+          <button id="btn-max" class="btn primary" type="button">Maximum within my limits</button>
+        </div>
+      </section>
+
+      <section class="panel" hidden>
+        <h2 id="sim-title">Simulation</h2>
+        <div class="fields" id="sim-def">
+          <label class="field"><span class="lbl">Enemy hits</span><input id="hits" type="text" inputmode="numeric"></label>
+          <label class="field"><span class="lbl">Damage per hit</span><input id="dmg" type="text" inputmode="numeric" placeholder="wipes everything"></label>
+        </div>
+        <div class="fields" id="sim-att">
+          <label class="field"><span class="lbl">Enemy stacks</span><input id="estacks" type="text" inputmode="numeric"></label>
+          <label class="field"><span class="lbl">Rounds</span><input id="rounds" type="text" inputmode="numeric"></label>
+          <label class="field full"><span class="lbl">Damage per enemy hit</span><input id="dmg-att" type="text" inputmode="numeric" placeholder="wipes everything"></label>
+        </div>
+        <p class="hint" id="sim-hint"></p>
+      </section>
+    </div>
+
+    <div class="side">
+      <div class="tiles">
+        <div class="tile"><span class="lbl">Stacks</span><span class="v" id="t-piles">–</span><span class="s" id="t-piles-s"></span></div>
+        <div class="tile"><span class="lbl">Units</span><span class="v" id="t-units">–</span><span class="s">in the army</span></div>
+        <div class="tile"><span class="lbl">Stacks destroyed</span><span class="v" id="t-dead">–</span><span class="s" id="t-dead-s"></span></div>
+        <div class="tile"><span class="lbl">Units lost</span><span class="v" id="t-lost">–</span><span class="s" id="t-lost-s"></span></div>
+      </div>
+
+      <section class="panel">
+        <h2>Resources used</h2>
+        <div class="bars" id="bars"></div>
+        <p class="hint" id="fill-note"></p>
+        <div class="row"><button id="btn-pdf" class="btn" type="button">Export to PDF</button></div>
+        <div id="toast" class="toast" aria-live="polite"></div>
+      </section>
+
+      <div class="tbl">
+        <table>
+          <thead><tr>
+            <th>Stack</th><th class="r">Units ▼</th><th class="r">Stack strength</th><th class="r">Stack health</th><th class="r">Cost</th><th class="r">Hit order</th><th>Simulation</th>
+          </tr></thead>
+          <tbody id="plan"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <section class="panel" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2>Unit register</h2>
+      <div class="row">
+        <button id="btn-add" class="btn" type="button">Add a unit</button>
+        <button id="btn-reset" class="btn" type="button">Restore the example</button>
+      </div>
+    </div>
+    <details id="cata-box" class="panel" style="padding:10px 12px" open>
+      <summary class="lbl" style="cursor:pointer">Base stats catalogue: tick the units to add</summary>
+      <div id="cata" class="cata"></div>
+      <div class="cata-bar">
+        <button id="btn-cata" class="btn primary" type="button" disabled>Add the selection</button>
+        <button id="btn-cata-none" class="btn" type="button">Untick all</button>
+        <span class="hint" id="cata-count"></span>
+      </div>
+    </details>
+    <p class="hint">Base stats without bonuses, taken from Arrining's community workbook (2021). ⚠ = doubtful health in the workbook, or estimated cost per unit (not yet checked in a real plan): check in the game. Only the levels of the range chosen above are shown. Each added unit is placed automatically next to the units of the same category and of equal or higher level; you can then adjust with the arrows.</p>
+    <p class="hint">From top to bottom: from the most protected (hit last) to the most exposed (hit first). Use the arrows to change the order. Health per unit = the value in the game; the health bonus is added to it as a percentage.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr>
+          <th>Active</th><th>Order</th><th>Unit</th><th>Category</th><th>Tier</th><th class="r">Health / unit</th><th class="r">Cost / unit</th><th class="r">Health bonus %</th><th></th>
+        </tr></thead>
+        <tbody id="reg"></tbody>
+      </table>
+    </div>
+    <p class="hint" id="reg-hidden"></p>
+    <div id="reg-confirm" class="row" hidden>
+      <span>Restore the starting example? Your units and settings will be lost.</span>
+      <button id="btn-reset-yes" class="btn primary" type="button">Restore</button>
+      <button id="btn-reset-no" class="btn" type="button">Cancel</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>What the calculations rely on</h2>
+    <div class="notes">
+      <p><strong>The enemy hits the stack with the most total health.</strong> This was checked on a real defense report: the defender's 26 stacks fell exactly in decreasing order of health, from 51.2 billion down to 85 million.</p>
+      <p><strong>A hit does not spill over onto the next stack.</strong> In the same report, each hit of the attacker destroyed a single stack, even when its damage was far more than needed. The surplus is lost.</p>
+      <p><strong>A 1% gap between stacks.</strong> Each stack has about 1% more health than the one before, enough to fix the hit order without wasting leadership. The first stack, the best protected, is as large as your limits allow; the leadership that is left goes into a troop stack placed after the monsters, the first to be hit. Health is 3 × strength, except for siege engines, where it is 6 × strength. Health per unit is the base stat of the game.</p>
+      <p><strong>What the tool does not know.</strong> The real damage formulas of the game, your research, hero and equipment bonuses, and the defense bonuses of your city. The plan starts from base stats, without bonuses.</p>
+    </div>
+  </section>
+  <footer class="sign">Forged by <a href="https://3deckal.com" target="_blank" rel="noopener noreferrer">3DECKAL</a></footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var KEY = "llf_troops_v1";
+  var DEFAULT_UNITS = [
+    ["Flying guardsman IX","troupe","G9",330600,20],["Melee guardsman IX","troupe","G9",16530,1],
+    ["Mounted guardsman IX","troupe","G9",33060,2],["Ranged guardsman IX","troupe","G9",16530,1],
+    ["Flying guardsman VIII","troupe","G8",183600,20],["Melee guardsman VIII","troupe","G8",9180,1],
+    ["Mounted guardsman VIII","troupe","G8",18360,2],["Ranged guardsman VIII","troupe","G8",9180,1],
+    ["Flying specialist VII","troupe","S7",5100,1],["Ranged specialist VII","troupe","S7",5100,1],
+    ["Mounted specialist VII","troupe","S7",10200,2],["Melee specialist VII","troupe","S7",5100,1],
+    ["Flying specialist VI","troupe","S6",2820,1],["Ranged specialist VI","troupe","S6",2820,1],
+    ["Mounted specialist VI","troupe","S6",5700,2],["Melee specialist VI","troupe","S6",2820,1]
+  ];
+  var CAT = {troupe:{label:"Troop",res:"cmd",resLabel:"Leadership"},merc:{label:"Mercenary",res:"aut",resLabel:"Authority"},monstre:{label:"Monster",res:"dom",resLabel:"Dominance"}};
+  var uid = 0;
+  function defaults(){
+    return {mode:"defense", base:"500", step:"1", lim:{cmd:"",aut:"",dom:""},
+      hits:"20", dmg:"", estacks:"4", rounds:"7", dmgAtt:"", lvMin:"1", lvMax:"9", types:{},
+      units: DEFAULT_UNITS.map(function(u){return {id:++uid,on:true,name:u[0],cat:u[1],rank:u[2],hp:String(u[3]),cost:String(u[4]),bonus:"0"};})};
+  }
+  var S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
+  if(!S || !Array.isArray(S.units)) S = defaults();
+  if(S.lvMin===undefined) S.lvMin="1";
+  if(S.lvMax===undefined) S.lvMax="9";
+  if(!S.types || typeof S.types!=="object") S.types={};
+  S.units.forEach(function(u){ if(u.id > uid) uid = u.id; });
+
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  function num(s){ if(s===null||s===undefined) return NaN; var t=String(s).replace(/[\s  ]/g,"").replace(/,/g,""); if(t==="") return NaN; return Number(t); }
+  var nf = new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
+  function fmt(n){ return nf.format(Math.round(n)); }
+  function short(n){
+    var a=Math.abs(n);
+    if(a>=1e9) return (n/1e9).toLocaleString("en-US",{maximumFractionDigits:2})+" B";
+    if(a>=1e6) return (n/1e6).toLocaleString("en-US",{maximumFractionDigits:2})+" M";
+    if(a>=1e3) return (n/1e3).toLocaleString("en-US",{maximumFractionDigits:1})+" K";
+    return fmt(n);
+  }
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+
+  function level(u){ var m=String(u.rank).match(/\d+/); return m ? parseInt(m[0],10) : null; }
+  var TYPES=[["garde","Guardsmen"],["spec","Specialists"],["eclaireur","Scouts"],["siege","Siege engines"],["merc","Mercenaries"],["monstre","Monsters"]];
+  function utype(u){
+    if(u.cat==="merc") return "merc";
+    if(u.cat==="monstre") return "monstre";
+    var r=String(u.rank||"").trim().toUpperCase(), n=String(u.name||"");
+    if(/^E/.test(r) || /engin|catapult|balist|siege/i.test(n)) return "siege";
+    if(/éclaireur|eclaireur|scout/i.test(n)) return "eclaireur";
+    if(/^G/.test(r)) return "garde";
+    if(/^S/.test(r)) return "spec";
+    return "autre";
+  }
+  function typeOn(u){ var t=utype(u); return t==="autre" || S.types[t]!==false; }
+  function inRange(u){
+    if(!typeOn(u)) return false;
+    var lv=level(u); if(lv===null) return true;
+    var a=parseInt(S.lvMin,10)||1, b=parseInt(S.lvMax,10)||9; if(a>b){ var t=a; a=b; b=t; }
+    return lv>=a && lv<=b;
+  }
+  var ECART_AUTO = 1, COUPS_AUTO = 20;
+  function activeUnits(){
+    var a=parseInt(S.lvMin,10)||1, b=parseInt(S.lvMax,10)||9; if(a>b){ var t=a; a=b; b=t; }
+    var tr=[], mo=[];
+    (CATA||[]).forEach(function(c){
+      if(c.lv<a || c.lv>b || !typeOn(c)) return;
+      var u={on:true,name:c.name,cat:c.cat,rank:c.rank,hp:String(c.hp),cost:String(c.cost),bonus:"0"};
+      (c.cat==="troupe"?tr:mo).push({u:u, hpu:c.hp, cost:c.cost, lv:c.lv});
+    });
+    if(tr.length>1 && mo.length){
+      var lvs=tr.map(function(x){return x.lv;}), mn=Math.min.apply(null,lvs), mx=Math.max.apply(null,lvs);
+      var queue = mn<mx ? tr.filter(function(x){return x.lv===mn;}) : tr.slice(Math.ceil(tr.length/2));
+      var tete = tr.filter(function(x){return queue.indexOf(x)<0;});
+      return tete.concat(mo, queue);
+    }
+    return tr.concat(mo);
+  }
+  function baseMax(){
+    var anyLim=["cmd","aut","dom"].some(function(k){return !isNaN(num(S.lim[k]));});
+    if(!anyLim || !activeUnits().length || !fits(build(1))) return 0;
+    var lo=1, hi=1; while(fits(build(hi*2)) && hi<1e9) hi*=2; hi=hi*2;
+    while(hi-lo>1){ var mid=Math.floor((lo+hi)/2); if(fits(build(mid))) lo=mid; else hi=mid; }
+    return lo;
+  }
+  function activeUnitsRegistre(){
+    return S.units.filter(function(u){ var h=num(u.hp); return u.on && inRange(u) && h>0; }).map(function(u){
+      var b=num(u.bonus); if(isNaN(b)) b=0;
+      var c=num(u.cost); if(isNaN(c)||c<0) c=0;
+      return {u:u, hpu:num(u.hp)*(1+b/100), cost:c};
+    });
+  }
+
+  function build(base){
+    var list = activeUnits(), step = ECART_AUTO;
+    var out=[], prev=0, h0=0, tot={cmd:0,aut:0,dom:0};
+    for(var i=0;i<list.length;i++){
+      var it=list[i], count;
+      if(i===0){ count=Math.max(1,Math.floor(base)); h0=count*it.hpu; }
+      else {
+        count=Math.ceil(h0*Math.pow(1+step/100,i)/it.hpu - 1e-9);
+        if(count*it.hpu<prev*(1+step/100)) count=Math.ceil(prev*(1+step/100)/it.hpu - 1e-9);
+        if(count*it.hpu<=prev) count=Math.floor(prev/it.hpu)+1;
+      }
+      var hp=count*it.hpu; prev=hp;
+      var c=count*it.cost; tot[CAT[it.u.cat].res]+=c;
+      out.push({u:it.u,hpu:it.hpu,count:count,hp:hp,cost:c});
+    }
+    return {stacks:out,tot:tot};
+  }
+
+  function fillCommand(r){
+    var lim=num(S.lim.cmd), st=r.stacks; r.fill={units:0,cmd:0,piles:0};
+    if(isNaN(lim) || !st.length) return r;
+    var t=0; for(var i=0;i<st.length;i++) if(st[i].u.cat!=="troupe") t=i+1;
+    var tail=[]; for(i=t;i<st.length;i++) if(st[i].cost>0 && st[i].count>0) tail.push(i);
+    var left=lim-r.tot.cmd; if(!tail.length || left<=0) return r;
+    var pu={}, c0={}, avant=t>0?st[t-1].hp:0; tail.forEach(function(k){ c0[k]=st[k].count; pu[k]=st[k].cost/st[k].count; });
+    function compte(f){ var nc={}, prev=avant; tail.forEach(function(k){ var c=Math.max(c0[k],Math.floor(c0[k]*f+1e-9)); if(c*st[k].hpu<prev*(1+ECART_AUTO/100)) c=Math.ceil(prev*(1+ECART_AUTO/100)/st[k].hpu-1e-9); nc[k]=c; prev=c*st[k].hpu; }); return nc; }
+    function extra(f){ var nc=compte(f), c=0; tail.forEach(function(k){ c+=(nc[k]-c0[k])*pu[k]; }); return c; }
+    var lo=1, hi=2; while(extra(hi)<=left && hi<1e6) hi*=2;
+    for(var n=0;n<60;n++){ var mid=(lo+hi)/2; if(extra(mid)<=left) lo=mid; else hi=mid; }
+    var nc=compte(lo);
+    var lastK=tail[tail.length-1], rem=left-extra(lo);
+    if(pu[lastK]>0 && rem>=pu[lastK]) nc[lastK]+=Math.floor(rem/pu[lastK]+1e-9);
+    var cmd=0;
+    tail.forEach(function(k){
+      var s=st[k], d=nc[k]-c0[k]; if(d<=0) return;
+      r.fill.units+=d; r.fill.piles++; cmd+=d*pu[k];
+      s.count=nc[k]; s.hp=s.count*s.hpu; s.cost=s.count*pu[k];
+    });
+    r.tot.cmd+=cmd; r.fill.cmd=cmd;
+    return r;
+  }
+  function fits(r){
+    var ok=true;["cmd","aut","dom"].forEach(function(k){ var l=num(S.lim[k]); if(!isNaN(l) && r.tot[k]>l) ok=false; });
+    return ok;
+  }
+
+  function simulate(stacks){
+    var hits, dmg;
+    hits=COUPS_AUTO; dmg=NaN;
+    var st=stacks.map(function(s){return {units:s.count,hits:[],lost:0};});
+    for(var h=1;h<=hits;h++){
+      var best=-1,bh=-1;
+      for(var i=0;i<stacks.length;i++){
+        if(st[i].units<=0) continue;
+        var cur=st[i].units*stacks[i].hpu;
+        if(cur>bh || (cur===bh && i>best)){ bh=cur; best=i; }
+      }
+      if(best<0) break;
+      var k = (isNaN(dmg)||dmg<=0) ? st[best].units : Math.min(st[best].units, Math.floor(dmg/stacks[best].hpu));
+      st[best].units-=k; st[best].lost+=k; st[best].hits.push(h);
+    }
+    return {hits:hits,st:st,dmgSet:!(isNaN(dmg)||dmg<=0)};
+  }
+
+  function order(stacks){
+    var idx=stacks.map(function(s,i){return i;}).sort(function(a,b){return stacks[b].hp-stacks[a].hp || b-a;});
+    var res=new Array(stacks.length), p=0;
+    while(p<idx.length){
+      var q=p; while(q+1<idx.length && stacks[idx[q+1]].hp===stacks[idx[p]].hp) q++;
+      for(var j=p;j<=q;j++) res[idx[j]] = (p===q) ? String(p+1) : (p+1)+"–"+(q+1);
+      p=q+1;
+    }
+    return res;
+  }
+
+  var $=function(id){return document.getElementById(id);};
+
+  function renderPlan(){
+    var base=baseMax(), vide=base<1;
+    var r=vide?{stacks:[],tot:{cmd:0,aut:0,dom:0}}:build(base); if(!vide) fillCommand(r); var stacks=r.stacks, ord=order(stacks), sim=simulate(stacks);
+    var tb=$("plan"), html="", units=0, dead=0, lost=0, lostHp=0, totHp=0;
+    function force(s){ return s.count*num(s.u.hp)/(/^\s*E/i.test(s.u.rank)?6:3); }
+    var byForce=stacks.map(function(s,i){return i;}).sort(function(a,b){return stacks[b].count-stacks[a].count || a-b;});
+    var rows=[];
+    byForce.forEach(function(i){
+      var s=stacks[i];
+      units+=s.count; totHp+=s.hp;
+      var x=sim.st[i], chip, simTxt, cls;
+      lost+=x.lost; lostHp+=x.lost*s.hpu;
+      if(x.units<=0){ dead++; cls="dead"; simTxt="Destroyed on hit "+x.hits[x.hits.length-1]; }
+      else if(x.lost>0){ cls="hurt"; simTxt="−"+fmt(x.lost)+" units · hit"+(x.hits.length>1?"s ":" ")+x.hits.join(", "); }
+      else if(x.hits.length){ cls="hurt"; simTxt="Hit, no loss"; }
+      else { cls="safe"; simTxt="Untouched"; }
+      chip='<span class="chip '+cls+'">'+esc(simTxt)+'</span>';
+      rows.push({name:s.u.name,rank:s.u.rank,count:s.count,force:force(s),hp:s.hp,cost:s.cost,ord:ord[i]+" / "+stacks.length,sim:simTxt,dead:x.units<=0});
+      html+='<tr class="'+(x.units<=0?'dead':'')+'"><td><span class="cat '+s.u.cat+'"></span>'+esc(s.u.name)+' <span class="lbl">'+esc(s.u.rank)+'</span></td>'+
+        '<td class="r num big">'+fmt(s.count)+'</td><td class="r num">'+short(force(s))+'</td><td class="r num">'+short(s.hp)+'</td>'+
+        '<td class="r num">'+fmt(s.cost)+'</td><td class="r num">'+ord[i]+' / '+stacks.length+'</td><td>'+chip+'</td></tr>';
+    });
+    if(!stacks.length) html='<tr><td colspan="7">'+(!["cmd","aut","dom"].some(function(k){return !isNaN(num(S.lim[k]));}) ? "Enter at least one limit to work out the plan."
+      : !activeUnits().length ? "No troops in these levels and types." : "Even with a base stack of 1, the army exceeds your limits: raise your limits or remove some types.")+'</td></tr>';
+    tb.innerHTML=html;
+
+    $("t-piles").textContent=fmt(stacks.length);
+    $("t-piles-s").textContent="total health "+short(totHp);
+    $("t-units").textContent=fmt(units);
+    $("t-dead").textContent=fmt(dead)+" / "+fmt(stacks.length);
+    $("t-dead-s").textContent=sim.hits+" enemy hit"+(sim.hits>1?"s":"");
+    $("t-lost").textContent=fmt(lost);
+    $("t-lost-s").textContent=totHp?("−"+short(lostHp)+" health ("+(lostHp/totHp*100).toLocaleString("en-US",{maximumFractionDigits:1})+"%)"):"";
+
+    var bars="";
+    ["cmd","aut","dom"].forEach(function(k){
+      var name={cmd:"Leadership",aut:"Authority",dom:"Dominance"}[k], used=r.tot[k], l=num(S.lim[k]);
+      var pct=(!isNaN(l)&&l>0)?Math.min(100,used/l*100):0, over=!isNaN(l)&&used>l;
+      bars+='<div class="bar"><span class="lbl">'+name+'</span><div class="track"><div class="fill'+(over?' over':'')+'" style="width:'+(isNaN(l)?0:pct)+'%"></div></div>'+
+        '<span class="num">'+fmt(used)+(isNaN(l)?'':' / '+fmt(l))+(over?' ⚠':'')+'</span></div>';
+    });
+    $("bars").innerHTML=bars;
+    $("fill-note").textContent = (r.fill && r.fill.units>0) ? ("Top-up: +"+fmt(r.fill.units)+" units ("+fmt(r.fill.cmd)+" leadership) "+(r.fill.piles>1 ? "spread over the "+r.fill.piles+" troop stacks placed after the monsters, the first to be hit." : "in the troop stack placed after the monsters, the first to be hit.")) : "";
+    renderPlan.rows=rows;
+    renderPlan.sum={piles:stacks.length,units:units,totHp:totHp,dead:dead,lost:lost,lostHp:lostHp,hits:sim.hits,dmgSet:sim.dmgSet,tot:r.tot,base:stacks.length?stacks[0].count:0};
+  }
+
+  function renderReg(){
+    var html="", hid=0;
+    S.units.forEach(function(u,i){
+      if(!inRange(u)){ hid++; return; }
+      html+='<tr class="'+(u.on?'':'off')+'" data-i="'+i+'">'+
+        '<td><input type="checkbox" id="on-'+u.id+'" data-f="on" '+(u.on?'checked':'')+' aria-label="Active"></td>'+
+        '<td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="icon" type="button" data-mv="-1" aria-label="Move up">▲</button><button class="icon" type="button" data-mv="1" aria-label="Move down">▼</button></div></td>'+
+        '<td><input class="name" type="text" id="nm-'+u.id+'" data-f="name" value="'+esc(u.name)+'"></td>'+
+        '<td><select id="ct-'+u.id+'" data-f="cat">'+Object.keys(CAT).map(function(k){return '<option value="'+k+'"'+(u.cat===k?' selected':'')+'>'+CAT[k].label+'</option>';}).join("")+'</select></td>'+
+        '<td><input type="text" id="rk-'+u.id+'" data-f="rank" value="'+esc(u.rank)+'" style="min-width:56px;width:56px"></td>'+
+        '<td class="r"><input type="text" inputmode="numeric" id="hp-'+u.id+'" data-f="hp" value="'+esc(u.hp)+'" style="text-align:right;width:120px"></td>'+
+        '<td class="r"><input type="text" inputmode="numeric" id="co-'+u.id+'" data-f="cost" value="'+esc(u.cost)+'" style="text-align:right;width:80px" title="'+CAT[u.cat].resLabel+' per unit"></td>'+
+        '<td class="r"><input type="text" inputmode="decimal" id="bo-'+u.id+'" data-f="bonus" value="'+esc(u.bonus)+'" style="text-align:right;width:80px"></td>'+
+        '<td><button class="icon" type="button" data-del="1" aria-label="Delete">✕</button></td></tr>';
+    });
+    $("reg").innerHTML=html;
+    $("reg-hidden").textContent = hid ? (hid+" unit"+(hid>1?"s":"")+" hidden because outside the chosen levels or types. "+(hid>1?"They reappear":"It reappears")+" if you widen your choice.") : "";
+    if(CATA) renderCata();
+  }
+
+  function renderMode(){
+    $("m-def").setAttribute("aria-pressed", S.mode==="defense");
+    $("m-att").setAttribute("aria-pressed", S.mode==="attaque");
+    $("sim-def").hidden = S.mode!=="defense";
+    $("sim-att").hidden = S.mode!=="attaque";
+    $("sim-title").textContent = S.mode==="defense" ? "Simulation of an attack on you" : "Simulation of your march";
+    $("sim-hint").textContent = S.mode==="defense"
+      ? "Enter the number of hits the attacker lands (in your report: one attacking squad line = one hit). Leave the damage empty if each hit destroys a whole stack, as against a much stronger attacker."
+      : "Enemy hits = enemy stacks × rounds. Leave the damage empty to assume that each hit destroys a whole stack.";
+  }
+
+  function fillInputs(){
+    $("lim-cmd").value=S.lim.cmd; $("lim-aut").value=S.lim.aut; $("lim-dom").value=S.lim.dom;
+    $("base").value=S.base; $("step").value=S.step;
+    $("fill").checked=S.fill!==false;
+    $("lv-min").value=S.lvMin; $("lv-max").value=S.lvMax;
+    TYPES.forEach(function(t){ var el=$("type-"+t[0]); if(el) el.checked=S.types[t[0]]!==false; });
+    $("hits").value=S.hits; $("dmg").value=S.dmg; $("estacks").value=S.estacks; $("rounds").value=S.rounds; $("dmg-att").value=S.dmgAtt;
+  }
+  function all(){ renderMode(); fillInputs(); renderReg(); renderPlan(); }
+
+  var bind={ "lim-cmd":function(v){S.lim.cmd=v;}, "lim-aut":function(v){S.lim.aut=v;}, "lim-dom":function(v){S.lim.dom=v;},
+    "base":function(v){S.base=v;}, "step":function(v){S.step=v;}, "hits":function(v){S.hits=v;}, "dmg":function(v){S.dmg=v;},
+    "estacks":function(v){S.estacks=v;}, "rounds":function(v){S.rounds=v;}, "dmg-att":function(v){S.dmgAtt=v;} };
+  Object.keys(bind).forEach(function(id){ $(id).addEventListener("input",function(e){ bind[id](e.target.value); save(); renderPlan(); }); });
+
+  (function(){
+    $("types").innerHTML=TYPES.map(function(t){ return '<label><input type="checkbox" id="type-'+t[0]+'" data-type="'+t[0]+'"'+(S.types[t[0]]!==false?' checked':'')+'> '+t[1]+'</label>'
+      +(t[0]==="merc"?'<span class="merc-note" id="merc-note">Mercenary data not available yet: they are not part of the plan.</span>':''); }).join("");
+    $("types").addEventListener("change",function(e){
+      var k=e.target.getAttribute("data-type"); if(!k) return;
+      S.types[k]=e.target.checked; save(); renderReg(); renderPlan();
+    });
+  })();
+  $("fill").addEventListener("change",function(e){ S.fill=e.target.checked; save(); renderPlan(); });
+  ["lv-min","lv-max"].forEach(function(id){
+    var sel=$(id), o="";
+    for(var n=1;n<=9;n++) o+='<option value="'+n+'">'+n+'</option>';
+    sel.innerHTML=o;
+    sel.addEventListener("change",function(e){
+      if(id==="lv-min") S.lvMin=e.target.value; else { S.lvMax=e.target.value; S.lvManual=true; $("lv-note").textContent=""; }
+      save(); renderReg(); renderPlan(); renderCata();
+    });
+  });
+
+  document.querySelectorAll(".seg button").forEach(function(b){ b.addEventListener("click",function(){ S.mode=b.getAttribute("data-mode"); save(); renderMode(); renderPlan(); }); });
+
+  $("reg").addEventListener("input",function(e){
+    var tr=e.target.closest("tr"); if(!tr) return; var u=S.units[+tr.getAttribute("data-i")], f=e.target.getAttribute("data-f"); if(!f) return;
+    u[f] = f==="on" ? e.target.checked : e.target.value;
+    if(f==="on") tr.className = u.on ? "" : "off";
+    if(f==="cat") renderReg();
+    save(); renderPlan();
+  });
+  $("reg").addEventListener("change",function(e){ if(e.target.getAttribute("data-f")==="rank"){ renderReg(); return; } if(e.target.getAttribute("data-f")==="cat"){ var tr=e.target.closest("tr"); S.units[+tr.getAttribute("data-i")].cat=e.target.value; save(); renderReg(); renderPlan(); } });
+  $("reg").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return; var tr=b.closest("tr"), i=+tr.getAttribute("data-i");
+    if(b.hasAttribute("data-mv")){ var dir=+b.getAttribute("data-mv"), j=i+dir; while(j>=0 && j<S.units.length && !inRange(S.units[j])) j+=dir; if(j<0||j>=S.units.length) return; var t=S.units[i]; S.units[i]=S.units[j]; S.units[j]=t; }
+    else if(b.hasAttribute("data-del")){ S.units.splice(i,1); }
+    save(); renderReg(); renderPlan();
+  });
+  var ROM=["","I","II","III","IV","V","VI","VII","VIII","IX"];
+  var CATA=(function(){
+    var out=[];
+    function add(lv,name,cat,code,hp,cost,costSeen,hpWarn){
+      out.push({lv:lv,name:name+" "+ROM[lv],cat:cat,rank:code+lv,hp:hp,cost:cost,warn:(hpWarn?"doubtful health":"")+(hpWarn&&!costSeen?", ":"")+(costSeen?"":"estimated cost")});
+    }
+    var G={1:[150,150,300],2:[270,270,540],3:[480,480,960],4:[870,870,1740],5:[1560,1560,1740,30000],
+           6:[2820,2820,5700,57000],7:[5100,5100,10200,102000],8:[9180,9180,18360,183600],9:[16530,16530,33060,330600]};
+    var Sp={1:[75,150],2:[135,270],3:[240,480],4:[450,870],5:[780,1560,1560,1560,3150],6:[1410,2820,2820,2820,5700],
+            7:[2550,5100,5100,5100,10200],8:[4590,9180,9180,null,18360],9:[8280,16530,16530,null,33060]};
+    var E={1:450,2:2700,3:4860,4:8750,5:15800,6:28400,7:51000,8:91800,9:165300};
+    var M={3:[13500,5700,15600,117000],4:[45000,51000,39000,11700],5:[126000,132000,144000,138000],6:[360000,390000,330000,390000],
+           7:[900000,930000,870000,840000],8:[1950000,1980000,2010000,1920000],9:[3510000,3570000,3630000,3450000]};
+    for(var lv=9;lv>=1;lv--){
+      var g=G[lv], seenG=(lv>=8);
+      add(lv,"Melee guardsman","troupe","G",g[0],1,seenG);
+      add(lv,"Ranged guardsman","troupe","G",g[1],1,seenG);
+      add(lv,"Mounted guardsman","troupe","G",g[2],2,seenG,lv===5);
+      if(g[3]) add(lv,"Flying guardsman","troupe","G",g[3],20,seenG);
+      var s=Sp[lv], seenS=(lv===6||lv===7);
+      if(s.length===2){ add(lv,"Scout","troupe","S",s[0],1,false); add(lv,"Specialist","troupe","S",s[1],1,false); }
+      else {
+        add(lv,"Scout","troupe","S",s[0],1,false);
+        add(lv,"Melee specialist","troupe","S",s[1],1,seenS);
+        add(lv,"Ranged specialist","troupe","S",s[2],1,seenS);
+        if(s[3]) add(lv,"Flying specialist","troupe","S",s[3],1,seenS);
+        add(lv,"Mounted specialist","troupe","S",s[4],2,seenS);
+      }
+      add(lv,"Siege engine","troupe","E",E[lv],1,false);
+      if(M[lv]){
+        var m=M[lv], seenM=(lv>=8), names=["Dragon","Elemental","Giant","Beast"], dom=[53,54,55,52];
+        for(var k=0;k<4;k++) add(lv,names[k],"monstre","M",m[k],dom[k],seenM,(k===3&&(lv===3||lv===4)));
+      }
+    }
+    return out;
+  })();
+  var cataSel={};
+  function haveUnit(c){ return S.units.some(function(u){ return u.name===c.name && u.rank===c.rank; }); }
+  function renderCata(){
+    if(!CATA) return;
+    var a=parseInt(S.lvMin,10)||1, b=parseInt(S.lvMax,10)||9; if(a>b){var t=a;a=b;b=t;}
+    var html="", groups={};
+    CATA.forEach(function(c,i){ if(c.lv<a||c.lv>b||!typeOn(c)) return; (groups[c.lv]=groups[c.lv]||[]).push(i); });
+    Object.keys(groups).map(Number).sort(function(x,y){return y-x;}).forEach(function(lv){
+      var ids=groups[lv], free=ids.filter(function(i){return !haveUnit(CATA[i]);});
+      var allOn=free.length>0 && free.every(function(i){return cataSel[i];});
+      html+='<fieldset class="cata-grp"><legend>Level '+ROM[lv]+'</legend>'+
+        '<label class="cata-all"><input type="checkbox" id="cata-all-'+lv+'" data-all="'+lv+'"'+(allOn?' checked':'')+(free.length?'':' disabled')+'> All of level '+ROM[lv]+'</label><div class="cata-items">';
+      ids.forEach(function(i){
+        var c=CATA[i], have=haveUnit(c);
+        if(have) delete cataSel[i];
+        html+='<label class="cata-item'+(have?' have':'')+'"><input type="checkbox" id="cata-'+i+'" data-ci="'+i+'"'+(cataSel[i]?' checked':'')+(have?' disabled':'')+'>'+
+          '<span>'+esc(c.name)+' <span class="meta">'+(have?'already in the register':'health '+fmt(c.hp)+' · cost '+c.cost)+(c.warn&&!have?' · ⚠ '+esc(c.warn):'')+'</span></span></label>';
+      });
+      html+='</div></fieldset>';
+    });
+    $("cata").innerHTML=html||'<p class="hint">No catalogue level in the chosen range.</p>';
+    cataCount();
+  }
+  function cataCount(){
+    var n=Object.keys(cataSel).length;
+    $("btn-cata").disabled=!n;
+    $("btn-cata").textContent=n?("Add the "+n+" ticked unit"+(n>1?"s":"")):"Add the selection";
+    $("cata-count").textContent=n?"":"Tick one or more units, or a whole level.";
+  }
+  $("cata").addEventListener("change",function(e){
+    var t=e.target;
+    if(t.hasAttribute("data-ci")){ var i=+t.getAttribute("data-ci"); if(t.checked) cataSel[i]=1; else delete cataSel[i]; renderCata(); }
+    else if(t.hasAttribute("data-all")){
+      var lv=+t.getAttribute("data-all");
+      CATA.forEach(function(c,i){ if(c.lv===lv && typeOn(c) && !haveUnit(c)){ if(t.checked) cataSel[i]=1; else delete cataSel[i]; } });
+      renderCata();
+    }
+  });
+  $("btn-cata-none").addEventListener("click",function(){ cataSel={}; renderCata(); });
+  function placeUnit(nu){
+    var lv=level(nu), lastGe=-1, firstSame=-1;
+    S.units.forEach(function(u,k){ if(u.cat!==nu.cat) return; if(firstSame<0) firstSame=k; var l=level(u); if(l!==null && lv!==null && l>=lv) lastGe=k; });
+    var at = lastGe>=0 ? lastGe+1 : (firstSame>=0 ? firstSame : S.units.length);
+    S.units.splice(at,0,nu);
+  }
+  $("btn-cata").addEventListener("click",function(){
+    var ids=Object.keys(cataSel).map(Number).sort(function(x,y){return CATA[y].lv-CATA[x].lv || x-y;});
+    if(!ids.length) return;
+    var warn=0;
+    ids.forEach(function(i){ var c=CATA[i]; if(haveUnit(c)) return; if(c.warn) warn++;
+      placeUnit({id:++uid,on:true,name:c.name,cat:c.cat,rank:c.rank,hp:String(c.hp),cost:String(c.cost),bonus:"0"}); });
+    cataSel={}; save(); renderReg(); renderPlan();
+    toast(ids.length+" unit"+(ids.length>1?"s":"")+" added to the register."+(warn?" ⚠ "+warn+" with a value to check in the game.":""), 8000);
+  });
+
+  $("btn-add").addEventListener("click",function(){ S.units.push({id:++uid,on:true,name:"New unit",cat:"troupe",rank:"",hp:"1000",cost:"1",bonus:"0"}); save(); renderReg(); renderPlan(); });
+  $("btn-reset").addEventListener("click",function(){ $("reg-confirm").hidden=false; });
+  $("btn-reset-no").addEventListener("click",function(){ $("reg-confirm").hidden=true; });
+  $("btn-reset-yes").addEventListener("click",function(){ S=defaults(); save(); $("reg-confirm").hidden=true; all(); toast("Example restored."); });
+
+  $("btn-max").addEventListener("click",function(){
+    var anyLim=["cmd","aut","dom"].some(function(k){return !isNaN(num(S.lim[k]));});
+    if(!anyLim){ toast("Enter at least one limit to find the maximum."); return; }
+    if(!activeUnits().length){ toast("No active unit."); return; }
+    if(!fits(build(1))){ toast("Even with a base stack of 1, the army exceeds your limits. Turn off some units or reduce the gap."); return; }
+    var lo=1, hi=1; while(fits(build(hi*2)) && hi<1e9) hi*=2; hi=hi*2;
+    while(hi-lo>1){ var mid=Math.floor((lo+hi)/2); if(fits(build(mid))) lo=mid; else hi=mid; }
+    S.base=String(lo); save(); $("base").value=S.base; renderPlan(); toast("Base stack set to "+fmt(lo)+".");
+  });
+
+  function pdfTxt(s){ return String(s).replace(/[  ]/g," ").replace(/[−–—]/g,"-").replace(/[^\x20-\x7e -ÿ]/g,""); }
+  function buildPdf(){
+    var J=window.jspdf && window.jspdf.jsPDF; if(!J) return null;
+    var rows=renderPlan.rows||[], sm=renderPlan.sum||{};
+    var doc=new J({orientation:"landscape",unit:"mm",format:"a4"});
+    if(typeof doc.autoTable!=="function") return null;
+    var d=new Date(), date=d.toLocaleDateString("en-CA")+" "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+    var a=parseInt(S.lvMin,10)||1, b=parseInt(S.lvMax,10)||9; if(a>b){var t=a;a=b;b=t;}
+    doc.setFont("helvetica","bold"); doc.setFontSize(17); doc.text(pdfTxt("Battle plan - Troop calculator"),14,15);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.setTextColor(90);
+    doc.text(pdfTxt(date+"   ·   Mode: defense   ·   Levels "+ROM[a]+" to "+ROM[b]+"   ·   Base stack: "+fmt(sm.base||0)+"   ·   Gap between stacks: "+ECART_AUTO+"%"),14,21);
+    doc.setTextColor(20);
+    var res=["cmd","aut","dom"].map(function(k){
+      var n={cmd:"Leadership",aut:"Authority",dom:"Dominance"}[k], l=num(S.lim[k]), u=(sm.tot||{})[k]||0;
+      return n+": "+fmt(u)+(isNaN(l)?"":" / "+fmt(l)+(u>l?" (EXCEEDED)":""));
+    }).join("   ·   ");
+    doc.text(pdfTxt("Resources: "+res),14,27);
+    var simL="Simulation: "+sm.hits+" enemy hit"+(sm.hits>1?"s":"")+" ("+(sm.dmgSet?"damage per hit: "+fmt(num(S.dmg)):"each hit destroys a stack")+")"+
+      "   ·   Stacks destroyed: "+fmt(sm.dead||0)+" / "+fmt(sm.piles||0)+"   ·   Units lost: "+fmt(sm.lost||0)+" of "+fmt(sm.units||0);
+    doc.text(pdfTxt(simL),14,32);
+    doc.autoTable({
+      startY:37,
+      head:[["Stack","Tier","Units","Stack strength","Stack health","Cost","Hit order","Simulation"].map(pdfTxt)],
+      body:rows.map(function(r){ return [r.name,r.rank,fmt(r.count),short(r.force),short(r.hp),fmt(r.cost),r.ord,r.sim].map(pdfTxt); }),
+      styles:{font:"helvetica",fontSize:9,cellPadding:1.6,textColor:20},
+      headStyles:{fillColor:[90,69,41],textColor:[241,231,208],fontStyle:"bold"},
+      alternateRowStyles:{fillColor:[247,241,228]},
+      columnStyles:{2:{halign:"right",fontStyle:"bold"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"},6:{halign:"right"}},
+      didParseCell:function(h){ if(h.section==="body" && rows[h.row.index] && rows[h.row.index].dead) h.cell.styles.fillColor=[246,222,220]; },
+      margin:{left:14,right:14}
+    });
+    var pages=doc.internal.getNumberOfPages();
+    for(var p=1;p<=pages;p++){ doc.setPage(p); doc.setFontSize(8); doc.setTextColor(120);
+      doc.text(pdfTxt("Base stats without bonuses · the enemy hits the stack with the most total health · page "+p+" / "+pages),14,203); }
+    return doc;
+  }
+  $("btn-pdf").addEventListener("click",async function(){
+    var btn=this;
+    if(!(renderPlan.rows||[]).length){ toast("No stack to export."); return; }
+    var t0=Date.now(), dl=null, why="";
+    if(!window.claude || typeof window.claude.use!=="function") why="no-runtime";
+    else { try{ dl=await window.claude.use("downloads"); }catch(e){ dl=null; why="use-error:"+((e&&(e.code||e.message))||e); } if(!dl && !why) why="no-capability"; }
+    var doc=buildPdf(); if(!doc){ toast("The PDF generator could not load. Reload the page."); return; }
+    if(!dl){
+      var fn0=(function(){var d=new Date(),p=function(n){return String(n).padStart(2,"0");};return "battle-plan-"+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+".pdf";})();
+      try{ doc.save(fn0); toast("PDF downloaded ("+fn0+").", 8000); }
+      catch(e){ toast("PDF export failed (code: "+why+", fallback: "+((e&&e.message)||e)+").", 15000); }
+      return;
+    }
+    var d=new Date(), p=function(n){return String(n).padStart(2,"0");};
+    var name="battle-plan-"+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+".pdf";
+    btn.disabled=true;
+    try{ await dl.save({filename:name,data:doc.output("blob")}); toast("PDF saved ("+renderPlan.rows.length+" stacks)."); }
+    catch(e){
+      var c=e&&e.code;
+      if(c==="declined") toast("Export cancelled.");
+      else if(c==="rate_limited") toast("A save window is already open.");
+      else toast("PDF export refused (code: "+(c||((e&&e.message)||e))+").", 15000);
+    }
+    finally{ btn.disabled=false; }
+  });
+  var tt; function toast(m,ms){ $("toast").textContent=m; clearTimeout(tt); tt=setTimeout(function(){$("toast").textContent="";},ms||4000); }
+
+  (function(){
+    var id=null; try{ id=localStorage.getItem("llf_cest_moi"); }catch(e){}
+    if(!id || !/^\d+$/.test(id) || typeof fetch!=="function") return;
+    fetch("./index.html").then(function(r){ return r.ok ? r.text() : ""; }).then(function(h){
+      var m=h.match(/<script type="application\/json" id="llf-membres">([\s\S]*?)<\/script>/); if(!m) return;
+      var me=null; JSON.parse(m[1]).forEach(function(x){ if(String(x.id)===id) me=x; });
+      if(!me) return;
+      var tab=$("nav-moi"); tab.textContent=me.nom; tab.setAttribute("href","./#m-"+id);
+      if(S.lvManual) return;
+      var egal=me.g>=1 && me.g<=9 && me.g===me.s && me.g===me.m, lv=String(egal?me.g:9);
+      $("lv-note").textContent = egal ? "Set to level "+me.g+" from your clan levels (G"+me.g+" · S"+me.s+" · M"+me.m+"). You can change it." : "";
+      if(S.lvMax!==lv){ S.lvMax=lv; save(); $("lv-max").value=lv; renderReg(); renderPlan(); renderCata(); }
+    }).catch(function(){});
+  })();
+
+  all();
+})();
+</script>
+</body>
+</html>
