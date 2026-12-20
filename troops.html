@@ -134,6 +134,7 @@ summary{list-style-position:outside}
 #nav-tracker .bt.or{border-color:#D9B45A;background:linear-gradient(#3A2C17,#2A2010)}
 #nav-tracker .bt.moi-o{border-color:#D9B45A;color:#E3C274}
 @media (max-width:700px){.logo{width:64px;height:64px}.wrap{padding-block:16px 28px}}
+#plan td[colspan]{white-space:normal}
 </style>
 </head>
 <body>
@@ -479,7 +480,7 @@ summary{list-style-position:outside}
         '<td class="r num">'+fmt(s.cost)+'</td><td class="r num">'+ord[i]+' / '+stacks.length+'</td><td>'+chip+'</td></tr>';
     });
     if(!stacks.length) html='<tr><td colspan="7">'+(!["cmd","aut","dom"].some(function(k){return !isNaN(num(S.lim[k]));}) ? "Enter at least one limit to work out the plan."
-      : !activeUnits().length ? "No troops in these levels and types." : "Even with a base stack of 1, the army exceeds your limits: raise your limits or remove some types.")+'</td></tr>';
+      : !activeUnits().length ? "No troops in these levels and types." : ("Even with a base stack of 1, the army exceeds your limits: raise your limits or remove some types."+fromBtn()))+'</td></tr>';
     tb.innerHTML=html;
 
     $("t-piles").textContent=fmt(stacks.length);
@@ -753,6 +754,18 @@ summary{list-style-position:outside}
   });
   var tt; function toast(m,ms){ $("toast").textContent=m; clearTimeout(tt); tt=setTimeout(function(){$("toast").textContent="";},ms||4000); }
 
+  function fromLevel(){
+    var a=parseInt(S.lvMin,10)||1, b=parseInt(S.lvMax,10)||9; if(a>b){ var t=a; a=b; b=t; }
+    var m0=S.lvMin, m1=S.lvMax, r=0;
+    for(var k=a+1;k<=b && !r;k++){ S.lvMin=String(k); S.lvMax=String(b); if(activeUnits().length && baseMax()>=1) r=k; }
+    S.lvMin=m0; S.lvMax=m1; return r;
+  }
+  function fromBtn(){ var k=fromLevel(); return k ? '<br><button class="btn" type="button" id="btn-from" data-lv="'+k+'" style="margin-top:10px">Start from level '+k+' instead</button>' : ''; }
+  $("plan").addEventListener("click",function(e){
+    var b=e.target.closest("#btn-from"); if(!b) return;
+    var hi=Math.max(parseInt(S.lvMin,10)||1, parseInt(S.lvMax,10)||9);
+    S.lvMin=b.getAttribute("data-lv"); S.lvMax=String(hi); save(); $("lv-min").value=S.lvMin; $("lv-max").value=S.lvMax; renderReg(); renderPlan(); renderCata();
+  });
   (function(){
     var id=null; try{ id=localStorage.getItem("llf_cest_moi"); }catch(e){}
     if(!id || !/^\d+$/.test(id) || typeof fetch!=="function") return;
